@@ -42,11 +42,12 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}tbody tr:hover td{b
 .act{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .bn{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 14px;cursor:pointer;white-space:nowrap}
 .bn:hover{border-color:var(--ink)}.bn.p{background:var(--ink);color:var(--card);border-color:var(--ink)}
+label.bn{display:inline-block}.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}body.dr:after{content:"Thả file Excel vào đây để nạp dữ liệu";position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 88%,transparent);border:3px dashed var(--thuy);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;z-index:99}
 #ld{font-size:12px;color:var(--mut);margin:-6px 0 12px}#ld.er{color:var(--hoa)}
 </style></head><body><div class="w">
 <div class="hd"><div class="five"><i style="background:var(--moc)"></i><i style="background:var(--hoa)"></i><i style="background:var(--tho)"></i><i style="background:var(--kim)"></i><i style="background:var(--thuy)"></i></div>
 <div class="hi"><div><h1>🎄🎆 Xmas &amp; New Year Gala Dinner</h1><div class="sub">Đêm 24/12 &amp; 31/12/2026 · Pax &amp; doanh thu Gala Dinner</div></div>
-<div class="act"><button type="button" class="bn p" id="up">⬆ Tải dữ liệu mới (.xlsx)</button><button type="button" class="bn" id="ex">⬇ Xuất Excel</button><input type="file" id="fi" accept=".xlsx,.xls" hidden></div>
+<div class="act"><label class="bn p" id="up" for="fi">⬆ Tải dữ liệu mới (.xlsx)</label><input type="file" id="fi" class="vh"><button type="button" class="bn" id="ex">⬇ Xuất Excel</button><button type="button" class="bn" id="sv">💾 Lưu bản HTML mới</button><button type="button" class="bn" id="rs">↺ Dữ liệu gốc</button></div>
 </div></div>
 <div id="ld">Dữ liệu: bản nhúng sẵn trong file. Bấm “Tải dữ liệu mới” để cập nhật từ file Excel GALA LIST.</div>
 <div class="f"><label>Gala Dinner<select id="s3"></select></label></div>
@@ -133,13 +134,21 @@ rate:gala==='Yes'?nu(col(r,'buffet rate')):0,rev:gala==='Yes'?nu(col(r,'total me
 dr:nu(col(r,'total drink')),gala,note:cl(col(r,'note'))};
 if(stt.includes('NOT YET'))o.st='NI';out.push(o)})});return out}
 const ld=(t,e)=>{$('ld').textContent=t;$('ld').className=e?'er':''};
-$('up').onclick=()=>$('fi').click();
-$('fi').onchange=e=>{const fl=e.target.files[0];if(!fl)return;const fr=new FileReader();
+function loadFile(fl){if(!fl)return;if(typeof XLSX==='undefined'){ld('Thư viện đọc Excel chưa nạp được. Hãy tải lại trang.',1);return}
+ld('Đang đọc '+fl.name+'…');const fr=new FileReader();
+fr.onerror=()=>ld('Trình duyệt không đọc được file này (có thể file đang mở trong Excel hoặc bị khóa). Hãy đóng file, lưu lại rồi thử lại.',1);
 fr.onload=()=>{try{const wb=XLSX.read(new Uint8Array(fr.result),{type:'array'});const nd=parseWB(wb);
-if(!nd.length){ld('Không đọc được dòng dữ liệu nào. Cần sheet có cột Name, STATUS, Number of guest, BUFFET RATE, TOTAL MEAL (như file GALA LIST).',1);return}
+if(!nd.length){ld('Không đọc được dòng dữ liệu nào. Sheet cần có tiêu đề cột Name, STATUS, Number of guest, BUFFET RATE, TOTAL MEAL (như file GALA LIST). Các sheet trong file: '+wb.SheetNames.join(', '),1);return}
 D=nd;S.clear();$('q').value='';initSel();draw();
-const t=new Date();ld(`Đã nạp: ${fl.name} · ${nd.length} dòng · lúc ${p2(t.getHours())}:${p2(t.getMinutes())} ${p2(t.getDate())}/${p2(t.getMonth()+1)}`)}
-catch(x){ld('Lỗi đọc file: '+x.message,1)}e.target.value=''};fr.readAsArrayBuffer(fl)};
+const t=new Date(),ts=`${p2(t.getHours())}:${p2(t.getMinutes())} ${p2(t.getDate())}/${p2(t.getMonth()+1)}`;
+let sv=' · đã lưu trong trình duyệt (tải lại trang vẫn còn)';try{localStorage.setItem(KEY,JSON.stringify({D:nd,n:fl.name,t:ts}))}catch(z){sv=' · chưa lưu được trên trình duyệt này, hãy bấm “Lưu bản HTML mới”'}
+ld(`Đã nạp: ${fl.name} · ${nd.length} dòng · lúc ${ts}${sv}`)}
+catch(x){ld('Lỗi đọc file: '+x.message,1)}};fr.readAsArrayBuffer(fl)}
+$('fi').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''};
+let dc=0;addEventListener('dragenter',e=>{e.preventDefault();dc++;document.body.classList.add('dr')});
+addEventListener('dragleave',e=>{dc=Math.max(0,dc-1);if(!dc)document.body.classList.remove('dr')});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();dc=0;document.body.classList.remove('dr');loadFile(e.dataTransfer&&e.dataTransfer.files[0])});
 const stt=r=>r.gala==='Yes'?'Confirmed':r.gala==='Skip'?'Không tham gia':r.st==='NI'?'Chưa mời':'Tentative';
 function sh(rows,w){const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=w.map(x=>({wch:x}));return ws}
 $('ex').onclick=()=>{const{a,g,n}=CUR;if(!a.length){ld('Không có dữ liệu để xuất.',1);return}
@@ -156,4 +165,17 @@ XLSX.utils.book_append_sheet(wb,sh(r3,[24,16,18,12,16,12]),'Theo Travel Agent');
 const t=new Date(),ev=$('s3').value==='All'?'':'_'+$('s3').value.replace(/\s/g,'');
 XLSX.writeFile(wb,`Gala_Dinner${ev}_${t.getFullYear()}${p2(t.getMonth()+1)}${p2(t.getDate())}.xlsx`)};
 
+
+const KEY='galaDinnerData_v1';
+try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&Array.isArray(v.D)&&v.D.length){D=v.D;initSel();draw();ld(`Đang dùng dữ liệu đã lưu: ${v.n} · nạp lúc ${v.t}. Bấm “Dữ liệu gốc” để quay về bản nhúng sẵn.`)}}catch(z){}
+$('rs').onclick=()=>{try{localStorage.removeItem(KEY)}catch(z){}location.reload()};
+$('sv').onclick=()=>{const c=document.documentElement.cloneNode(true);
+['k','b2','dn','b5','ts','t1','t2','h1','h2'].forEach(i=>{const e=c.querySelector('#'+i);if(e)e.innerHTML=''});
+const l=c.querySelector('#ld');if(l){l.className='';l.textContent='Dữ liệu cập nhật lúc '+new Date().toLocaleString('vi-VN')+'. Bấm “Tải dữ liệu mới” để cập nhật tiếp.'}
+const sc=[...c.querySelectorAll('script')].find(x=>x.textContent.indexOf('\nlet D=[')===0);
+if(!sc){ld('Không tạo được file HTML mới.',1);return}
+const js=JSON.stringify(D).replace(/<\//g,'<\\/');
+sc.textContent=sc.textContent.replace(/^\nlet D=\[[\s\S]*?\];\n/,()=>'\nlet D='+js+';\n');
+const b=new Blob(['<!DOCTYPE html>\n'+c.outerHTML],{type:'text/html'}),a=document.createElement('a');
+a.href=URL.createObjectURL(b);a.download='Gala_Dinner_Dashboard.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
 </script></body></html>
